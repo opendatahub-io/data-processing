@@ -229,13 +229,21 @@ def interpret_policy_artifacts(
         flush=True,
     )
 
-    img_pattern = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
+    img_pattern = re.compile(r"!\[([^\]\n]{0,512})\]\(([^)\n]{1,2048})\)")
+    MAX_MD_SIZE = 8 * 1024 * 1024  # 8 MiB
 
     for md_file in md_files:
         doc_name = md_file.stem
         print(f"interpret-policy-artifacts: processing {doc_name}", flush=True)
 
-        md_content = md_file.read_text(encoding="utf-8")
+        file_size = md_file.stat().st_size
+        if file_size > MAX_MD_SIZE:
+            print(
+                f"  {doc_name}: file size {file_size} bytes exceeds "
+                f"{MAX_MD_SIZE} byte limit, truncating",
+                flush=True,
+            )
+        md_content = md_file.read_text(encoding="utf-8")[:MAX_MD_SIZE]
         matches = list(img_pattern.finditer(md_content))
 
         if not matches:
